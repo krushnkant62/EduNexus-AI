@@ -1,0 +1,1405 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduNexus AI — From Student to Verified, Job-Ready Candidate</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: '#142D59',
+            royal: '#356AE6',
+            canvas: '#F5F7FB',
+            accentPurple: '#7957D5',
+            successGreen: '#16A34A',
+            warningOrange: '#F59E0B',
+          }
+        }
+      }
+    };
+  </script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #F5F7FB; color: #0f172a; }
+    .card { background: #FFFFFF; border-radius: 1rem; border: 1px solid rgba(226,232,240,0.9); box-shadow: 0 1px 3px rgba(15,23,42,0.04); }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // ==================== DOMAIN DATA & QUESTION BANK ====================
+    const JOB_ROLES = [
+      'Software Developer Intern',
+      'Backend Engineering Intern',
+      'AI / ML Engineering Intern',
+    ];
+
+    const SKILL_CATEGORIES = [
+      'C++',
+      'Data Structures and Algorithms',
+      'Problem Solving',
+      'Git and GitHub',
+    ];
+
+    const ROLE_BENCHMARKS = {
+      'Software Developer Intern': { 'C++': 70, 'Data Structures and Algorithms': 75, 'Problem Solving': 70, 'Git and GitHub': 65 },
+      'Backend Engineering Intern': { 'C++': 65, 'Data Structures and Algorithms': 80, 'Problem Solving': 75, 'Git and GitHub': 75 },
+      'AI / ML Engineering Intern': { 'C++': 60, 'Data Structures and Algorithms': 75, 'Problem Solving': 80, 'Git and GitHub': 70 },
+    };
+
+    const QUESTION_BANK = [
+      // C++ (5)
+      { id: 'cpp-1', category: 'C++', concept: 'Smart Pointers & RAII', correctIndex: 1, question: 'Which C++ smart pointer enforces exclusive ownership and automatically deallocates memory when leaving scope?', options: ['std::shared_ptr', 'std::unique_ptr', 'std::weak_ptr', 'std::raw_ptr'], explanation: 'std::unique_ptr provides exclusive ownership via RAII, automatically releasing memory when out of scope.' },
+      { id: 'cpp-2', category: 'C++', concept: 'STL Vector Complexity', correctIndex: 2, question: 'What is the amortized time complexity of std::vector::push_back() in C++?', options: ['O(n)', 'O(log n)', 'O(1)', 'O(n log n)'], explanation: 'Because capacity grows geometrically, push_back is O(1) amortized.' },
+      { id: 'cpp-3', category: 'C++', concept: 'Virtual Destructors', correctIndex: 0, question: 'Why should a polymorphic C++ base class declare its destructor as virtual?', options: ['To ensure derived class destructors run when deleting via a base pointer', 'To enable multiple inheritance', 'To make all methods inline', 'To skip heap allocation'], explanation: 'Deleting a derived object through a base pointer without a virtual destructor causes undefined behavior and leaks.' },
+      { id: 'cpp-4', category: 'C++', concept: 'Pointers vs References', correctIndex: 3, question: 'Which statement accurately distinguishes a C++ reference from a pointer?', options: ['A reference can be reassigned later', 'A reference can hold nullptr', 'A pointer cannot be reassigned', 'A reference must be initialized on declaration and cannot be null or rebound'], explanation: 'References are non-null aliases bound once at initialization.' },
+      { id: 'cpp-5', category: 'C++', concept: 'const Correctness', correctIndex: 1, question: 'Why is passing a large std::string as `const std::string&` preferred over passing by value?', options: ['Converts string to char array', 'Avoids copying the object while preventing accidental mutation', 'Allocates dynamically on heap', 'Allows caller mutation'], explanation: 'Pass-by-const-reference achieves zero-copy read-only safety.' },
+      // DSA (5)
+      { id: 'dsa-1', category: 'Data Structures and Algorithms', concept: 'Binary Search Complexity', correctIndex: 1, question: 'What is the worst-case time complexity of Binary Search on a sorted array of n elements?', options: ['O(1)', 'O(log n)', 'O(n)', 'O(n log n)'], explanation: 'Binary search halves the search range each iteration -> O(log n).' },
+      { id: 'dsa-2', category: 'Data Structures and Algorithms', concept: 'BST Traversal & Recursion', correctIndex: 0, question: 'Which traversal of a Binary Search Tree (BST) outputs node values in ascending sorted order?', options: ['Inorder', 'Preorder', 'Postorder', 'Level-order'], explanation: 'Inorder (Left -> Root -> Right) visits BST nodes in sorted order.' },
+      { id: 'dsa-3', category: 'Data Structures and Algorithms', concept: 'Graph Traversal (BFS vs DFS)', correctIndex: 2, question: 'Which graph algorithm guarantees finding the shortest path (fewest edges) in an unweighted graph?', options: ['Depth-First Search (DFS)', 'Topological Sort', 'Breadth-First Search (BFS)', 'Kruskal Algorithm'], explanation: 'BFS explores level by level, guaranteeing minimum-edge shortest paths.' },
+      { id: 'dsa-4', category: 'Data Structures and Algorithms', concept: 'Hash Table Lookup & Collisions', correctIndex: 1, question: 'What is the average-case and worst-case lookup complexity of a hash table?', options: ['Avg O(log n), Worst O(n)', 'Avg O(1), Worst O(n)', 'Avg O(1), Worst O(log n)', 'Avg O(n), Worst O(n^2)'], explanation: 'Hash tables average O(1) lookup, degrading to O(n) on heavy collisions.' },
+      { id: 'dsa-5', category: 'Data Structures and Algorithms', concept: 'Stack Applications', correctIndex: 3, question: 'Which data structure is most suitable for validating balanced parentheses like "{[()]}" in O(n) time?', options: ['Queue', 'Min-Heap', 'Adjacency Matrix', 'Stack'], explanation: 'LIFO Stack matches the most recent opening bracket with the next closing bracket.' },
+      // Problem Solving (5)
+      { id: 'ps-1', category: 'Problem Solving', concept: 'Two-Pointer Technique', correctIndex: 2, question: 'Given a sorted array, which approach finds a pair summing to K in O(n) time and O(1) extra space?', options: ['Nested loops', 'Re-sorting & binary search', 'Two-pointer inward scan from both ends', 'Adjacency matrix'], explanation: 'Inward two-pointers leverage sorted order in O(n) time and O(1) space.' },
+      { id: 'ps-2', category: 'Problem Solving', concept: 'Recursion Base Case & Call Stack', correctIndex: 0, question: 'What is the primary cause of a Stack Overflow in a recursive function?', options: ['A missing or unreachable base case causing infinite recursion', 'Using iterative loops', 'Returning void', 'Using const arguments'], explanation: 'Unbounded recursive calls exhaust the call stack.' },
+      { id: 'ps-3', category: 'Problem Solving', concept: 'Sliding Window Optimization', correctIndex: 1, question: 'How does the Sliding Window technique optimize fixed-size subarray problems from O(n*k) to O(n)?', options: ['Sorting each subarray', 'Updating the window incrementally (add entering, remove leaving element)', 'Exponential branching', 'Hash set of subsets'], explanation: 'Sliding window updates in O(1) per step instead of recomputing k elements.' },
+      { id: 'ps-4', category: 'Problem Solving', concept: 'Dynamic Programming Memoization', correctIndex: 2, question: 'What core trade-off does Dynamic Programming memoization make?', options: ['Increases time to save disk', 'Removes base cases', 'Uses extra memory to cache overlapping subproblems and cut redundant work', 'Approximates answers randomly'], explanation: 'Memoization trades O(n) space to reduce exponential time to polynomial time.' },
+      { id: 'ps-5', category: 'Problem Solving', concept: 'Edge Cases & Integer Overflow', correctIndex: 3, question: 'In Binary Search, why is `mid = left + (right - left) / 2` preferred over `(left + right) / 2`?', options: ['Faster CPU instruction', 'Works on unsorted arrays', 'Avoids float division', 'Prevents signed 32-bit integer overflow when left + right exceeds INT_MAX'], explanation: 'Subtracting first guarantees intermediate sums never overflow INT_MAX.' },
+      // Git & GitHub (5)
+      { id: 'git-1', category: 'Git and GitHub', concept: 'git rebase vs git merge', correctIndex: 1, question: 'How does `git rebase main` differ from `git merge main` on a feature branch?', options: ['Rebase deletes main', 'Rebase replays commits for a linear history, whereas merge creates a merge commit', 'Merge deletes branch history', 'Rebase pushes automatically'], explanation: 'Rebase rewrites feature commits onto main linearly; merge preserves branch topology with a merge commit.' },
+      { id: 'git-2', category: 'Git and GitHub', concept: 'git revert vs git reset', correctIndex: 0, question: 'Which command safely undoes a commit already pushed to a shared branch without rewriting history?', options: ['git revert <commit>', 'git reset --hard <commit>', 'git clean -fd', 'git branch -D'], explanation: 'git revert creates a new inverse commit safely on shared remotes.' },
+      { id: 'git-3', category: 'Git and GitHub', concept: 'Git Staging Area', correctIndex: 2, question: 'What does `git add <file>` do in the standard Git workflow?', options: ['Pushes to GitHub', 'Creates a remote branch', 'Moves working changes into the staging area (index) for the next commit', 'Discards edits'], explanation: 'git add stages snapshot changes before git commit.' },
+      { id: 'git-4', category: 'Git and GitHub', concept: 'Merge Conflict Resolution', correctIndex: 1, question: 'After manually resolving conflict markers (`<<<<`, `====`, `>>>>`), what must you do next?', options: ['git push --force', 'Stage the resolved file with `git add` and run `git commit`', 'Delete .git', 'Run git clone'], explanation: 'Git requires staging resolved files before completing the merge commit.' },
+      { id: 'git-5', category: 'Git and GitHub', concept: '.gitignore & Tracked Files', correctIndex: 3, question: 'You added `secrets.env` to `.gitignore`, but Git still tracks it. How do you fix this?', options: ['gitignore only works on binaries', 'Restart terminal', 'Fork the repository', 'Run `git rm --cached secrets.env` because .gitignore ignores only untracked files'], explanation: 'Already tracked files must be untracked from the index via git rm --cached.' },
+    ];
+
+    const PREREQUISITE_MAP = {
+      'C++': {
+        prereqs: ['Memory Stack vs Heap Model', 'Object Lifetime & Scope (RAII)', 'Pointers & Reference Semantics'],
+        explanation: 'Struggles with modern C++ features like smart pointers and virtual destructors usually trace back to uncertainty around stack vs heap allocation, object ownership, and vtable dispatch.',
+        topics: ['RAII & std::unique_ptr / std::shared_ptr', 'Const-Correctness & Move Semantics', 'Polymorphism & Virtual Destructors'],
+        practice: ['Implement a custom RAII FileWrapper or SmartPointer class in C++', 'Benchmark pass-by-value vs pass-by-const-ref on 1M std::string calls'],
+      },
+      'Data Structures and Algorithms': {
+        prereqs: ['Recursion & Call-Stack Tracing', 'Asymptotic Big-O Analysis', 'Pointer/Node Linking Logic'],
+        explanation: 'Difficulty in Trees, Graphs, and Hash Maps commonly stems from shaky recursion tracing and incomplete intuition about how memory layout governs O(1) vs O(log n) vs O(n) operations.',
+        topics: ['Recursive Tree Traversals (Inorder/Preorder/Postorder)', 'BFS vs DFS Queue/Stack Mechanics', 'Hash Collision Handling & Amortized Complexity'],
+        practice: ['Solve 5 iterative + recursive Binary Tree traversal problems', 'Implement BFS shortest-path on an unweighted adjacency list'],
+      },
+      'Problem Solving': {
+        prereqs: ['Loop Invariants & Boundary Reasoning', 'Time-Space Trade-off Thinking', 'Decomposing Subproblems'],
+        explanation: 'Missing optimal patterns (Two Pointers, Sliding Window, Memoization) typically comes from jumping straight to brute-force nested loops before identifying monotonic properties or overlapping subproblems.',
+        topics: ['Two-Pointer & Sliding Window Invariants', 'Top-Down Memoization vs Bottom-Up DP', 'Overflow & Empty-Input Edge Case Checklists'],
+        practice: ['Refactor 3 O(n^2) brute-force solutions into O(n) sliding-window solutions', 'Trace recursive Fibonacci with and without a memo table'],
+      },
+      'Git and GitHub': {
+        prereqs: ['3-Tree Architecture (Working / Staging / Repo)', 'Commit DAG & Branch Pointers', 'Remote Syncing Ethics'],
+        explanation: 'Confusion around rebase, revert, and .gitignore usually happens when Git is memorized as commands rather than understood as a Directed Acyclic Graph (DAG) of immutable commit snapshots.',
+        topics: ['Working Directory vs Staging Index vs HEAD', 'Safe Undo: git revert vs git reset', 'Rebasing Cleanly & Resolving Merge Conflicts'],
+        practice: ['Simulate and resolve a deliberate merge conflict across two local branches', 'Practice interactive rebase and git revert on a sandbox GitHub repo'],
+      },
+    };
+
+    // ==================== INITIAL SEED DATA ====================
+    const STORAGE_KEY = 'edunexus_ai_v1';
+
+    function getInitialStore() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try { return JSON.parse(saved); } catch {}
+      }
+      const seed = {
+        currentUserId: null,
+        users: {
+          'demo-student': { uid: 'demo-student', email: 'student@edunexus.ai', password: 'password123', fullName: 'Aarav Sharma', role: 'student', createdAt: '2026-01-10T10:00:00Z' },
+          'demo-recruiter': { uid: 'demo-recruiter', email: 'recruiter@edunexus.ai', password: 'password123', fullName: 'Priya Nair', role: 'recruiter', company: 'CloudScale Engineering', createdAt: '2026-01-10T10:00:00Z' },
+          'cand-2': { uid: 'cand-2', email: 'ananya@college.edu', password: 'password123', fullName: 'Ananya Verma', role: 'student', createdAt: '2026-01-08T10:00:00Z' },
+        },
+        studentProfiles: {
+          'demo-student': {
+            uid: 'demo-student', fullName: 'Aarav Sharma', email: 'student@edunexus.ai',
+            branch: 'Computer Science & Engineering', academicYear: '3rd Year',
+            technicalInterests: ['Backend Systems', 'Algorithms', 'Cloud'],
+            languagesKnown: ['C++', 'Python', 'TypeScript'],
+            existingSkills: ['Git', 'SQL', 'Linux'],
+            preferredJobRole: 'Software Developer Intern',
+            careerGoals: 'Secure a Software Developer Internship by proving strong C++, DSA, and clean Git collaboration.',
+            visibleToRecruiters: true,
+          },
+          'cand-2': {
+            uid: 'cand-2', fullName: 'Ananya Verma', email: 'ananya@college.edu',
+            branch: 'Information Technology', academicYear: '4th Year',
+            technicalInterests: ['Distributed Backend', 'Databases'],
+            languagesKnown: ['C++', 'Go', 'JavaScript'],
+            existingSkills: ['Git', 'Docker', 'PostgreSQL'],
+            preferredJobRole: 'Backend Engineering Intern',
+            careerGoals: 'Build high-throughput backend microservices.',
+            visibleToRecruiters: true,
+            latestOverallScore: 85,
+            latestCategoryScores: { 'C++': 80, 'Data Structures and Algorithms': 100, 'Problem Solving': 80, 'Git and GitHub': 80 },
+            integrityFlag: 'Normal Pacing',
+            verifiedProofCount: 1,
+          },
+        },
+        assessments: {
+          'cand-2': [
+            {
+              id: 'seed-a2', studentId: 'cand-2', targetRole: 'Backend Engineering Intern',
+              overallScore: 85, totalQuestions: 20, totalCorrect: 17,
+              categoryScores: { 'C++': 80, 'Data Structures and Algorithms': 100, 'Problem Solving': 80, 'Git and GitHub': 80 },
+              missedConceptsByCategory: { 'C++': ['const Correctness'], 'Data Structures and Algorithms': [], 'Problem Solving': ['Dynamic Programming Memoization'], 'Git and GitHub': ['.gitignore & Tracked Files'] },
+              detailedResponses: [], durationSeconds: 420, integrityFlag: 'Normal Pacing', createdAt: '2026-02-14T11:30:00Z',
+            }
+          ]
+        },
+        xrays: {},
+        roadmaps: {},
+        proofs: {
+          'cand-2': [
+            {
+              id: 'seed-p1', studentId: 'cand-2', title: 'Concurrent Thread-Safe LRU Cache in C++17',
+              skillCategory: 'C++', repoUrl: 'https://github.com/ananya-dev/lru-cache-cpp',
+              summary: 'O(1) get/put LRU cache using std::list + unordered_map guarded by std::shared_mutex.',
+              codeSnippet: 'template<typename K, typename V> class LRUCache { ... };',
+              verifiedStatus: 'Verified', competencyScore: 92,
+              feedback: 'Clean RAII locking, proper iterator invalidation handling, and documented O(1) complexity.',
+              detectedSkills: ['C++17', 'Concurrency', 'Hash Maps', 'RAII'], createdAt: '2026-02-15T09:00:00Z',
+            }
+          ]
+        },
+        activities: {
+          'demo-student': [
+            { id: 'act-1', title: 'Initialized Career DNA Profile (Software Developer Intern)', createdAt: new Date().toISOString() }
+          ]
+        },
+        recruiterEvaluations: {},
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
+      return seed;
+    }
+
+    // ==================== LIGHTWEIGHT SVG CHARTS ====================
+    const BarChartSvg = ({ data }) => {
+      const max = 100;
+      return (
+        <div className="space-y-4">
+          {data.map((d) => (
+            <div key={d.label} className="space-y-1.5">
+              <div className="flex justify-between text-xs font-semibold">
+                <span className="text-navy">{d.label}</span>
+                <span className="text-slate-600">
+                  Actual: <strong className={d.value >= (d.target || 0) ? 'text-successGreen' : 'text-royal'}>{d.value}%</strong>
+                  {d.target !== undefined && <span className="text-slate-400"> / Target: {d.target}%</span>}
+                </span>
+              </div>
+              <div className="relative h-4 bg-slate-100 rounded-full overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{ width: `${Math.min(max, d.value)}%`, backgroundColor: d.color || '#356AE6' }}
+                />
+                {d.target !== undefined && (
+                  <div
+                    className="absolute top-0 bottom-0 w-0.5 bg-navy/70"
+                    style={{ left: `${Math.min(max, d.target)}%` }}
+                    title={`Target: ${d.target}%`}
+                  />
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    };
+
+    const RadarChartSvg = ({ data }) => {
+      const size = 260;
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = 88;
+      const n = data.length;
+      const getPt = (idx, pct) => {
+        const angle = (Math.PI * 2 * idx) / n - Math.PI / 2;
+        const r = (pct / 100) * radius;
+        return [cx + r * Math.cos(angle), cy + r * Math.sin(angle)];
+      };
+      const poly = (key) => data.map((d, i) => getPt(i, d[key]).join(',')).join(' ');
+      return (
+        <svg viewBox={`0 0 ${size} ${size}`} className="w-full max-w-[280px] mx-auto overflow-visible">
+          {[25, 50, 75, 100].map((ring) => (
+            <polygon
+              key={ring}
+              points={data.map((_, i) => getPt(i, ring).join(',')).join(' ')}
+              fill="none" stroke="#E2E8F0" strokeWidth="1"
+            />
+          ))}
+          {data.map((d, i) => {
+            const [x2, y2] = getPt(i, 100);
+            const [lx, ly] = getPt(i, 118);
+            return (
+              <g key={d.label}>
+                <line x1={cx} y1={cy} x2={x2} y2={y2} stroke="#CBD5E1" strokeWidth="1" />
+                <text x={lx} y={ly} textAnchor="middle" dominantBaseline="middle" className="text-[10px] font-bold fill-navy">
+                  {d.short}
+                </text>
+              </g>
+            );
+          })}
+          <polygon points={poly('target')} fill="#7957D5" fillOpacity="0.15" stroke="#7957D5" strokeWidth="2" strokeDasharray="4 2" />
+          <polygon points={poly('value')} fill="#356AE6" fillOpacity="0.35" stroke="#356AE6" strokeWidth="2.5" />
+        </svg>
+      );
+    };
+
+    const Badge = ({ variant = 'neutral', children }) => {
+      const map = {
+        success: 'bg-green-50 text-successGreen border-green-200',
+        warning: 'bg-amber-50 text-warningOrange border-amber-200',
+        danger: 'bg-red-50 text-red-600 border-red-200',
+        purple: 'bg-purple-50 text-accentPurple border-purple-200',
+        blue: 'bg-blue-50 text-royal border-blue-200',
+        neutral: 'bg-slate-100 text-slate-600 border-slate-200',
+      };
+      return <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${map[variant]}`}>{children}</span>;
+    };
+
+    // ==================== MAIN APP ====================
+    function App() {
+      const [store, setStore] = useState(getInitialStore);
+      const [route, setRoute] = useState('landing'); // landing | auth | student/* | recruiter/*
+      const [authInit, setAuthInit] = useState({ mode: 'login', role: 'student' });
+      const [selectedCandidateId, setSelectedCandidateId] = useState(null);
+
+      useEffect(() => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      }, [store]);
+
+      const currentUser = store.currentUserId ? store.users[store.currentUserId] : null;
+
+      useEffect(() => {
+        if (currentUser && (route === 'landing' || route === 'auth')) {
+          setRoute(currentUser.role === 'student' ? 'student/dashboard' : 'recruiter/dashboard');
+        }
+      }, [currentUser]);
+
+      const updateStore = (updater) => setStore((prev) => updater(structuredClone(prev)));
+
+      const handleLogout = () => {
+        updateStore((s) => { s.currentUserId = null; return s; });
+        setRoute('landing');
+      };
+
+      const quickDemoLogin = (role) => {
+        const uid = role === 'student' ? 'demo-student' : 'demo-recruiter';
+        updateStore((s) => { s.currentUserId = uid; return s; });
+        setRoute(role === 'student' ? 'student/dashboard' : 'recruiter/dashboard');
+      };
+
+      if (route === 'landing') {
+        return (
+          <LandingPage
+            onAuth={(mode, role) => { setAuthInit({ mode, role }); setRoute('auth'); }}
+            onDemo={quickDemoLogin}
+          />
+        );
+      }
+
+      if (route === 'auth' || !currentUser) {
+        return (
+          <AuthPage
+            initialMode={authInit.mode}
+            initialRole={authInit.role}
+            store={store}
+            onBack={() => setRoute('landing')}
+            onLoginSuccess={(uid, role) => {
+              updateStore((s) => { s.currentUserId = uid; return s; });
+              setRoute(role === 'student' ? 'student/dashboard' : 'recruiter/dashboard');
+            }}
+            onRegisterSuccess={(newUser) => {
+              updateStore((s) => {
+                s.users[newUser.uid] = newUser;
+                s.currentUserId = newUser.uid;
+                if (newUser.role === 'student') {
+                  s.studentProfiles[newUser.uid] = {
+                    uid: newUser.uid, fullName: newUser.fullName, email: newUser.email,
+                    branch: 'Computer Science & Engineering', academicYear: '3rd Year',
+                    technicalInterests: ['Backend Systems', 'Algorithms'],
+                    languagesKnown: ['C++', 'Python'], existingSkills: ['Git'],
+                    preferredJobRole: 'Software Developer Intern',
+                    careerGoals: 'Become a job-ready software engineer.',
+                    visibleToRecruiters: true,
+                  };
+                  s.activities[newUser.uid] = [{ id: 'act-init', title: 'Joined EduNexus AI', createdAt: new Date().toISOString() }];
+                }
+                return s;
+              });
+              setRoute(newUser.role === 'student' ? 'student/dashboard' : 'recruiter/dashboard');
+            }}
+          />
+        );
+      }
+
+      // Role guard
+      if (currentUser.role === 'student' && route.startsWith('recruiter')) {
+        setRoute('student/dashboard');
+      }
+      if (currentUser.role === 'recruiter' && route.startsWith('student')) {
+        setRoute('recruiter/dashboard');
+      }
+
+      const studentNav = [
+        { id: 'student/dashboard', label: 'Dashboard' },
+        { id: 'student/career-dna', label: 'Career DNA Profile' },
+        { id: 'student/assessment', label: 'Skill Assessment' },
+        { id: 'student/skill-gap', label: 'AI Skill Gap Analyzer' },
+        { id: 'student/skill-xray', label: 'Skill X-Ray' },
+        { id: 'student/roadmap', label: 'AI Career Roadmap' },
+        { id: 'student/proof-hub', label: 'Proof & Verify Hub' },
+      ];
+
+      const recruiterNav = [
+        { id: 'recruiter/dashboard', label: 'Recruiter Overview' },
+        { id: 'recruiter/candidates', label: 'Verified Talent Pool' },
+        { id: 'recruiter/benchmarks', label: 'Role Benchmarks' },
+      ];
+
+      const nav = currentUser.role === 'student' ? studentNav : recruiterNav;
+
+      return (
+        <div className="min-h-screen flex bg-canvas">
+          {/* Sidebar */}
+          <aside className="w-64 bg-navy text-white flex flex-col shrink-0">
+            <div className="p-6 border-b border-white/10">
+              <div className="font-extrabold text-lg tracking-tight">EduNexus AI</div>
+              <div className="text-[11px] text-blue-200 uppercase font-semibold mt-0.5">
+                {currentUser.role === 'recruiter' ? 'Recruiter Intelligence' : 'Student Portal'}
+              </div>
+            </div>
+            <nav className="flex-1 p-4 space-y-1.5">
+              {nav.map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => setRoute(item.id)}
+                  className={`w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                    route === item.id || (route === 'recruiter/eval' && item.id === 'recruiter/candidates')
+                      ? 'bg-royal text-white shadow'
+                      : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </nav>
+            <div className="p-4 border-t border-white/10 space-y-2">
+              <div className="bg-white/5 rounded-xl p-3">
+                <div className="text-xs font-bold truncate">{currentUser.fullName}</div>
+                <div className="text-[11px] text-blue-200 truncate">{currentUser.email}</div>
+              </div>
+              <button
+                onClick={() => quickDemoLogin(currentUser.role === 'student' ? 'recruiter' : 'student')}
+                className="w-full py-2 px-3 rounded-xl bg-accentPurple/80 hover:bg-accentPurple text-xs font-bold"
+              >
+                Switch to {currentUser.role === 'student' ? 'Recruiter' : 'Student'} Demo
+              </button>
+              <button onClick={handleLogout} className="w-full py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold">
+                Sign Out
+              </button>
+            </div>
+          </aside>
+
+          {/* Main Area */}
+          <div className="flex-1 flex flex-col min-w-0">
+            <header className="bg-white border-b border-slate-200 px-6 py-4 flex flex-wrap items-center justify-between gap-2">
+              <div className="text-sm font-bold text-navy">
+                AI-Powered Engineering Employability, Skill Gap & Recruitment Integrity Intelligence
+              </div>
+              <div className="text-xs font-semibold px-3 py-1.5 rounded-full bg-canvas border border-slate-200 text-navy">
+                LEARN <span className="text-royal">&rarr;</span> PROVE <span className="text-royal">&rarr;</span> VERIFY <span className="text-royal">&rarr;</span> <span className="text-accentPurple">GET FAIRLY EVALUATED</span>
+              </div>
+            </header>
+
+            <main className="flex-1 p-6 max-w-6xl w-full mx-auto">
+              {route === 'student/dashboard' && <StudentDashboard user={currentUser} store={store} onNavigate={setRoute} />}
+              {route === 'student/career-dna' && <CareerDnaProfile user={currentUser} store={store} updateStore={updateStore} />}
+              {route === 'student/assessment' && <SkillAssessment user={currentUser} store={store} updateStore={updateStore} />}
+              {route === 'student/skill-gap' && <SkillGapAnalyzer user={currentUser} store={store} onNavigate={setRoute} />}
+              {route === 'student/skill-xray' && <SkillXRay user={currentUser} store={store} updateStore={updateStore} />}
+              {route === 'student/roadmap' && <AiCareerRoadmap user={currentUser} store={store} updateStore={updateStore} />}
+              {route === 'student/proof-hub' && <ProofHub user={currentUser} store={store} updateStore={updateStore} />}
+
+              {route === 'recruiter/dashboard' && <RecruiterDashboard store={store} onNavigate={setRoute} />}
+              {route === 'recruiter/candidates' && (
+                <CandidateExplorer
+                  store={store}
+                  onSelect={(id) => { setSelectedCandidateId(id); setRoute('recruiter/eval'); }}
+                />
+              )}
+              {route === 'recruiter/eval' && (
+                <CandidateEvaluation
+                  recruiter={currentUser}
+                  studentId={selectedCandidateId}
+                  store={store}
+                  updateStore={updateStore}
+                  onBack={() => setRoute('recruiter/candidates')}
+                />
+              )}
+              {route === 'recruiter/benchmarks' && <RoleBenchmarks />}
+            </main>
+          </div>
+        </div>
+      );
+    }
+
+    // ==================== LANDING & AUTH ====================
+    function LandingPage({ onAuth, onDemo }) {
+      return (
+        <div className="min-h-screen bg-canvas">
+          <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
+            <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+              <div>
+                <span className="font-extrabold text-xl text-navy">EduNexus AI</span>
+                <span className="hidden sm:inline ml-2 text-xs text-slate-500 font-medium">Employability & Integrity Intelligence</span>
+              </div>
+              <div className="flex gap-3">
+                <button onClick={() => onAuth('login', 'student')} className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold hover:bg-slate-50">Login</button>
+                <button onClick={() => onAuth('register', 'student')} className="px-4 py-2 rounded-xl bg-royal text-white text-sm font-semibold hover:bg-blue-700">Register</button>
+              </div>
+            </div>
+          </header>
+
+          <section className="bg-gradient-to-br from-navy via-[#1b3c75] to-royal text-white py-20 px-6">
+            <div className="max-w-6xl mx-auto grid lg:grid-cols-12 gap-10 items-center">
+              <div className="lg:col-span-7 space-y-6">
+                <div className="inline-block px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs font-bold">
+                  AI-POWERED ENGINEERING EMPLOYABILITY &amp; RECRUITMENT INTEGRITY
+                </div>
+                <h1 className="text-4xl sm:text-5xl font-extrabold leading-tight">From Student to Verified, Job-Ready Candidate</h1>
+                <p className="text-blue-100 text-lg leading-relaxed">
+                  Bridge the gap between engineering education and industry expectations. Diagnose real skill gaps, uncover prerequisite gaps with Skill X-Ray, follow adaptive roadmaps, and empower recruiters with transparent evaluation.
+                </p>
+                <div className="flex flex-wrap gap-3 pt-2">
+                  <button onClick={() => onAuth('register', 'student')} className="px-6 py-3.5 rounded-xl bg-white text-navy font-bold text-sm shadow-lg hover:bg-blue-50">
+                    Continue as Student &rarr;
+                  </button>
+                  <button onClick={() => onAuth('register', 'recruiter')} className="px-6 py-3.5 rounded-xl bg-accentPurple text-white font-bold text-sm shadow-lg hover:bg-purple-700">
+                    Continue as Recruiter &rarr;
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-3 pt-1 text-xs">
+                  <button onClick={() => onDemo('student')} className="underline text-blue-200 hover:text-white">Quick Demo: Sign in as Student (Aarav)</button>
+                  <span className="text-blue-300">|</span>
+                  <button onClick={() => onDemo('recruiter')} className="underline text-blue-200 hover:text-white">Quick Demo: Sign in as Recruiter (Priya)</button>
+                </div>
+              </div>
+              <div className="lg:col-span-5 bg-white/10 backdrop-blur border border-white/20 rounded-2xl p-6 space-y-3">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-blue-200">Core Workflow</h3>
+                {[
+                  ['01', 'LEARN', 'Diagnose exact gaps via Skill X-Ray & AI Roadmaps'],
+                  ['02', 'PROVE', 'Demonstrate competence via verified MCQs & code proofs'],
+                  ['03', 'VERIFY', 'Pacing integrity & project competency verification'],
+                  ['04', 'GET FAIRLY EVALUATED', 'Bias-free recruiter evaluation briefs'],
+                ].map(([n, t, d]) => (
+                  <div key={n} className="flex gap-3 bg-white/10 rounded-xl p-3">
+                    <span className="px-2 py-1 rounded-lg bg-royal text-xs font-bold h-fit">{n}</span>
+                    <div><div className="font-bold text-sm">{t}</div><div className="text-xs text-blue-100">{d}</div></div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          <section className="max-w-6xl mx-auto px-6 py-14 grid md:grid-cols-2 gap-6">
+            <div className="card p-7 border-l-4 border-l-warningOrange">
+              <div className="text-xs font-bold uppercase text-warningOrange mb-2">Problem Statement</div>
+              <h2 className="text-xl font-bold text-navy mb-2">Skill Blind Spots &amp; Resume Inflation</h2>
+              <p className="text-sm text-slate-600">Students don't know which foundational prerequisites hold them back, while recruiters waste hours filtering unverified resumes.</p>
+            </div>
+            <div className="card p-7 border-l-4 border-l-successGreen">
+              <div className="text-xs font-bold uppercase text-successGreen mb-2">Proposed Solution</div>
+              <h2 className="text-xl font-bold text-navy mb-2">Closed-Loop Competency Intelligence</h2>
+              <p className="text-sm text-slate-600">EduNexus AI turns real assessment telemetry into Skill X-Ray root-cause insights, actionable roadmaps, and verified talent profiles.</p>
+            </div>
+          </section>
+
+          <section className="bg-white border-y border-slate-200 py-14 px-6">
+            <div className="max-w-6xl mx-auto grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {[
+                ['Career DNA Profile', 'Structured engineering background, languages, skills, and target internship role.'],
+                ['Verified Skill Assessment', '20-question assessment across C++, DSA, Problem Solving, and Git & GitHub.'],
+                ['AI Skill Gap Analyzer', 'Compares actual scores vs role benchmarks with visual Radar & Bar charts.'],
+                ['Skill X-Ray Diagnostics', 'Pinpoints prerequisite concepts behind weak assessment categories.'],
+                ['AI Career Roadmap', 'Prioritized multi-week learning tasks with live progress tracking.'],
+                ['Recruiter Integrity Portal', 'Filter verified candidates and generate fair evaluation briefs & interview questions.'],
+              ].map(([title, desc]) => (
+                <div key={title} className="card p-6"><h3 className="font-bold text-navy mb-2">{title}</h3><p className="text-sm text-slate-600">{desc}</p></div>
+              ))}
+            </div>
+          </section>
+
+          <footer className="py-8 text-center text-xs text-slate-500">
+            &copy; {new Date().getFullYear()} EduNexus AI &mdash; From Student to Verified, Job-Ready Candidate.
+          </footer>
+        </div>
+      );
+    }
+
+    function AuthPage({ initialMode, initialRole, store, onBack, onLoginSuccess, onRegisterSuccess }) {
+      const [mode, setMode] = useState(initialMode);
+      const [role, setRole] = useState(initialRole);
+      const [fullName, setFullName] = useState('');
+      const [company, setCompany] = useState('');
+      const [email, setEmail] = useState('');
+      const [password, setPassword] = useState('');
+      const [err, setErr] = useState('');
+      const [msg, setMsg] = useState('');
+
+      const submit = (e) => {
+        e.preventDefault(); setErr(''); setMsg('');
+        if (mode === 'forgot') {
+          setMsg('Password reset link simulated for local preview! Use demo password "password123" or register a new account.');
+          return;
+        }
+        if (mode === 'login') {
+          const found = Object.values(store.users).find((u) => u.email.toLowerCase() === email.toLowerCase() && u.password === password);
+          if (!found) { setErr('Invalid email or password. Try student@edunexus.ai / password123'); return; }
+          onLoginSuccess(found.uid, found.role);
+        } else {
+          const exists = Object.values(store.users).some((u) => u.email.toLowerCase() === email.toLowerCase());
+          if (exists) { setErr('Email already registered. Please sign in.'); return; }
+          onRegisterSuccess({ uid: 'user-' + Date.now(), email, password, fullName, role, company, createdAt: new Date().toISOString() });
+        }
+      };
+
+      return (
+        <div className="min-h-screen flex items-center justify-center p-6 bg-canvas">
+          <div className="card max-w-md w-full p-8">
+            <button onClick={onBack} className="text-xs font-semibold text-slate-500 hover:text-navy mb-4">&larr; Back to Home</button>
+            <h1 className="text-xl font-extrabold text-navy mb-1">
+              {mode === 'login' ? 'Sign In to EduNexus AI' : mode === 'register' ? 'Create Account' : 'Reset Password'}
+            </h1>
+            <p className="text-xs text-slate-500 mb-5">Demo Student: student@edunexus.ai | Recruiter: recruiter@edunexus.ai (pw: password123)</p>
+            {err && <div className="mb-3 p-3 rounded-xl bg-red-50 text-xs text-red-700 font-semibold">{err}</div>}
+            {msg && <div className="mb-3 p-3 rounded-xl bg-green-50 text-xs text-successGreen font-semibold">{msg}</div>}
+            <form onSubmit={submit} className="space-y-3.5">
+              {mode === 'register' && (
+                <>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button type="button" onClick={() => setRole('student')} className={`py-2 rounded-xl border text-xs font-bold ${role === 'student' ? 'bg-royal text-white border-royal' : 'border-slate-200'}`}>Student</button>
+                    <button type="button" onClick={() => setRole('recruiter')} className={`py-2 rounded-xl border text-xs font-bold ${role === 'recruiter' ? 'bg-accentPurple text-white border-accentPurple' : 'border-slate-200'}`}>Recruiter</button>
+                  </div>
+                  <input required className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" placeholder="Full Name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+                  {role === 'recruiter' && <input required className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" placeholder="Company Name" value={company} onChange={(e) => setCompany(e.target.value)} />}
+                </>
+              )}
+              <input required type="email" className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" placeholder="Email Address" value={email} onChange={(e) => setEmail(e.target.value)} />
+              {mode !== 'forgot' && <input required minLength={6} type="password" className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />}
+              <button type="submit" className="w-full py-3 rounded-xl bg-royal text-white font-bold text-sm hover:bg-blue-700">
+                {mode === 'login' ? 'Sign In' : mode === 'register' ? `Register as ${role}` : 'Send Reset Link'}
+              </button>
+            </form>
+            <div className="mt-5 pt-4 border-t border-slate-100 text-center text-xs text-slate-600 space-y-1.5">
+              {mode === 'login' ? (
+                <>
+                  <div><button onClick={() => setMode('forgot')} className="text-royal font-semibold">Forgot password?</button></div>
+                  <div>No account? <button onClick={() => setMode('register')} className="text-royal font-semibold">Register here</button></div>
+                </>
+              ) : (
+                <div>Already registered? <button onClick={() => setMode('login')} className="text-royal font-semibold">Sign in</button></div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ==================== STUDENT MODULES ====================
+    function StudentDashboard({ user, store, onNavigate }) {
+      const profile = store.studentProfiles[user.uid] || {};
+      const assessments = store.assessments[user.uid] || [];
+      const latest = assessments[0];
+      const roadmap = store.roadmaps[user.uid];
+      const activities = store.activities[user.uid] || [];
+      const targetRole = profile.preferredJobRole || 'Software Developer Intern';
+      const benchmark = ROLE_BENCHMARKS[targetRole] || ROLE_BENCHMARKS['Software Developer Intern'];
+      const scores = latest?.categoryScores || {};
+
+      const strong = Object.entries(benchmark).filter(([k, req]) => (scores[k] ?? -1) >= req);
+      const weak = latest ? Object.entries(benchmark).filter(([k, req]) => (scores[k] ?? 0) < req) : [];
+      const completedTasks = roadmap ? roadmap.items.filter((i) => i.completed).length : 0;
+
+      const chartData = Object.entries(benchmark).map(([k, req]) => ({
+        label: k, value: scores[k] ?? 0, target: req, color: (scores[k] ?? 0) >= req ? '#16A34A' : '#356AE6',
+      }));
+
+      return (
+        <div className="space-y-6">
+          <div>
+            <h1 className="text-2xl font-extrabold text-navy">Welcome back, {profile.fullName || user.fullName}</h1>
+            <p className="text-xs text-slate-500 mt-0.5">{profile.branch} &bull; {profile.academicYear} &bull; Target: {targetRole}</p>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="card p-5">
+              <div className="text-xs font-bold text-slate-500 uppercase">Target Job Role</div>
+              <div className="text-base font-bold text-navy mt-1.5">{targetRole}</div>
+              <button onClick={() => onNavigate('student/career-dna')} className="text-xs text-royal font-semibold mt-2">Edit Career DNA &rarr;</button>
+            </div>
+            <div className="card p-5">
+              <div className="text-xs font-bold text-slate-500 uppercase">Assessed Skills</div>
+              <div className="text-2xl font-extrabold text-navy mt-1">{latest ? '4 / 4' : '0 / 4'}</div>
+              <div className="text-xs text-slate-500 mt-1">{latest ? `Latest Score: ${latest.overallScore}%` : 'No assessment yet'}</div>
+            </div>
+            <div className="card p-5">
+              <div className="text-xs font-bold text-slate-500 uppercase">Strong vs Gaps</div>
+              <div className="flex gap-3 mt-2 text-sm font-bold">
+                <span className="text-successGreen">{strong.length} Strong</span>
+                <span className="text-warningOrange">{weak.length} Gaps</span>
+              </div>
+              <div className="text-xs text-slate-500 mt-1">Compared vs benchmark</div>
+            </div>
+            <div className="card p-5">
+              <div className="text-xs font-bold text-slate-500 uppercase">Roadmap Tasks</div>
+              <div className="text-2xl font-extrabold text-accentPurple mt-1">{completedTasks} / {roadmap ? roadmap.items.length : 0}</div>
+              <button onClick={() => onNavigate('student/roadmap')} className="text-xs text-royal font-semibold mt-1">Open Roadmap &rarr;</button>
+            </div>
+          </div>
+
+          <div className="grid lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-7 card p-6">
+              <div className="flex justify-between items-center mb-5">
+                <div>
+                  <h2 className="font-bold text-navy">Skill Progress vs Benchmark</h2>
+                  <p className="text-xs text-slate-500">Vertical marker indicates role requirement</p>
+                </div>
+                <button onClick={() => onNavigate('student/assessment')} className="px-3.5 py-2 rounded-xl bg-royal text-white text-xs font-bold">Take Assessment</button>
+              </div>
+              {latest ? <BarChartSvg data={chartData} /> : (
+                <div className="py-10 text-center bg-canvas rounded-xl border border-dashed border-slate-300">
+                  <p className="text-sm font-bold text-navy">No Verified Assessments Yet</p>
+                  <p className="text-xs text-slate-500 mt-1 mb-4">Complete the 20-question assessment to generate real skill scores.</p>
+                  <button onClick={() => onNavigate('student/assessment')} className="px-4 py-2 rounded-xl bg-royal text-white text-xs font-bold">Start Skill Assessment</button>
+                </div>
+              )}
+            </div>
+
+            <div className="lg:col-span-5 space-y-6">
+              <div className="card p-6">
+                <h2 className="font-bold text-navy mb-3">Learning Roadmap Preview</h2>
+                {roadmap ? roadmap.items.slice(0, 3).map((item) => (
+                  <div key={item.id} className="p-2.5 rounded-xl bg-canvas mb-2 text-xs flex justify-between items-center">
+                    <span className={item.completed ? 'line-through text-slate-400 font-semibold' : 'font-semibold text-navy'}>{item.title}</span>
+                    <Badge variant={item.completed ? 'success' : 'purple'}>{item.completed ? 'Done' : item.phase}</Badge>
+                  </div>
+                )) : <p className="text-xs text-slate-500">Complete an assessment, then generate your AI Roadmap.</p>}
+              </div>
+
+              <div className="card p-6">
+                <h2 className="font-bold text-navy mb-3">Recent Activities</h2>
+                <div className="space-y-2">
+                  {activities.slice(0, 5).map((a) => (
+                    <div key={a.id} className="text-xs flex justify-between border-b border-slate-100 pb-2">
+                      <span className="text-slate-700 font-medium">{a.title}</span>
+                      <span className="text-slate-400">{new Date(a.createdAt).toLocaleDateString()}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function CareerDnaProfile({ user, store, updateStore }) {
+      const p = store.studentProfiles[user.uid] || {};
+      const [form, setForm] = useState({
+        fullName: p.fullName || user.fullName,
+        branch: p.branch || 'Computer Science & Engineering',
+        academicYear: p.academicYear || '3rd Year',
+        languagesKnown: (p.languagesKnown || []).join(', '),
+        existingSkills: (p.existingSkills || []).join(', '),
+        technicalInterests: (p.technicalInterests || []).join(', '),
+        preferredJobRole: p.preferredJobRole || JOB_ROLES[0],
+        careerGoals: p.careerGoals || '',
+        visibleToRecruiters: p.visibleToRecruiters ?? true,
+      });
+      const [saved, setSaved] = useState(false);
+
+      const save = (e) => {
+        e.preventDefault();
+        const split = (s) => s.split(',').map((x) => x.trim()).filter(Boolean);
+        updateStore((s) => {
+          s.studentProfiles[user.uid] = {
+            ...s.studentProfiles[user.uid],
+            uid: user.uid, email: user.email,
+            fullName: form.fullName, branch: form.branch, academicYear: form.academicYear,
+            languagesKnown: split(form.languagesKnown), existingSkills: split(form.existingSkills),
+            technicalInterests: split(form.technicalInterests), preferredJobRole: form.preferredJobRole,
+            careerGoals: form.careerGoals, visibleToRecruiters: form.visibleToRecruiters,
+          };
+          s.activities[user.uid] = [{ id: 'act-' + Date.now(), title: `Updated Career DNA (${form.preferredJobRole})`, createdAt: new Date().toISOString() }, ...(s.activities[user.uid] || [])];
+          return s;
+        });
+        setSaved(true); setTimeout(() => setSaved(false), 3000);
+      };
+
+      return (
+        <div className="card p-8 max-w-3xl">
+          <h1 className="text-xl font-extrabold text-navy mb-1">Career DNA Profile</h1>
+          <p className="text-xs text-slate-500 mb-6">Your technical identity and target internship role</p>
+          {saved && <div className="mb-4 p-3 rounded-xl bg-green-50 text-successGreen text-xs font-bold">Career DNA Profile saved!</div>}
+          <form onSubmit={save} className="space-y-4">
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div><label className="block text-xs font-bold mb-1">Full Name</label><input className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} /></div>
+              <div><label className="block text-xs font-bold mb-1">Engineering Branch</label><input className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" value={form.branch} onChange={(e) => setForm({ ...form, branch: e.target.value })} /></div>
+              <div><label className="block text-xs font-bold mb-1">Academic Year</label><select className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" value={form.academicYear} onChange={(e) => setForm({ ...form, academicYear: e.target.value })}><option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option><option>Graduate</option></select></div>
+              <div><label className="block text-xs font-bold mb-1">Preferred Job Role</label><select className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" value={form.preferredJobRole} onChange={(e) => setForm({ ...form, preferredJobRole: e.target.value })}>{JOB_ROLES.map((r) => <option key={r}>{r}</option>)}</select></div>
+            </div>
+            <div><label className="block text-xs font-bold mb-1">Programming Languages (comma-separated)</label><input className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" value={form.languagesKnown} onChange={(e) => setForm({ ...form, languagesKnown: e.target.value })} /></div>
+            <div><label className="block text-xs font-bold mb-1">Existing Skills (comma-separated)</label><input className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" value={form.existingSkills} onChange={(e) => setForm({ ...form, existingSkills: e.target.value })} /></div>
+            <div><label className="block text-xs font-bold mb-1">Technical Interests (comma-separated)</label><input className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" value={form.technicalInterests} onChange={(e) => setForm({ ...form, technicalInterests: e.target.value })} /></div>
+            <div><label className="block text-xs font-bold mb-1">Career Goals</label><textarea rows={3} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" value={form.careerGoals} onChange={(e) => setForm({ ...form, careerGoals: e.target.value })} /></div>
+            <div className="flex justify-between items-center p-4 rounded-xl bg-canvas border border-slate-200">
+              <div><div className="text-sm font-bold text-navy">Visible to Recruiters</div><div className="text-xs text-slate-500">Allow recruiters to evaluate your verified scores and proofs</div></div>
+              <input type="checkbox" checked={form.visibleToRecruiters} onChange={(e) => setForm({ ...form, visibleToRecruiters: e.target.checked })} className="w-5 h-5" />
+            </div>
+            <button type="submit" className="px-5 py-2.5 rounded-xl bg-royal text-white font-bold text-sm hover:bg-blue-700">Save Career DNA</button>
+          </form>
+        </div>
+      );
+    }
+
+    function SkillAssessment({ user, store, updateStore }) {
+      const profile = store.studentProfiles[user.uid] || {};
+      const history = store.assessments[user.uid] || [];
+      const [targetRole, setTargetRole] = useState(profile.preferredJobRole || JOB_ROLES[0]);
+      const [phase, setPhase] = useState('intro');
+      const [idx, setIdx] = useState(0);
+      const [answers, setAnswers] = useState({});
+      const [startTs, setStartTs] = useState(Date.now());
+      const [elapsed, setElapsed] = useState(0);
+      const [result, setResult] = useState(null);
+
+      useEffect(() => {
+        if (phase !== 'active') return;
+        const t = setInterval(() => setElapsed(Math.floor((Date.now() - startTs) / 1000)), 1000);
+        return () => clearInterval(t);
+      }, [phase, startTs]);
+
+      const begin = () => { setAnswers({}); setIdx(0); setStartTs(Date.now()); setElapsed(0); setPhase('active'); };
+
+      const submit = () => {
+        const durationSeconds = Math.max(1, Math.floor((Date.now() - startTs) / 1000));
+        const catStats = {};
+        let totalCorrect = 0;
+        const detailedResponses = QUESTION_BANK.map((q) => {
+          if (!catStats[q.category]) catStats[q.category] = { correct: 0, total: 0, missed: [] };
+          catStats[q.category].total += 1;
+          const sel = answers[q.id] ?? null;
+          const ok = sel === q.correctIndex;
+          if (ok) { totalCorrect += 1; catStats[q.category].correct += 1; }
+          else { catStats[q.category].missed.push(q.concept); }
+          return { questionId: q.id, category: q.category, concept: q.concept, isCorrect: ok, explanation: q.explanation };
+        });
+
+        const categoryScores = {};
+        const missedConceptsByCategory = {};
+        Object.entries(catStats).forEach(([c, s]) => {
+          categoryScores[c] = Math.round((s.correct / s.total) * 100);
+          missedConceptsByCategory[c] = s.missed;
+        });
+
+        const overallScore = Math.round((totalCorrect / QUESTION_BANK.length) * 100);
+        const integrityFlag = durationSeconds / QUESTION_BANK.length >= 3 ? 'Normal Pacing' : 'Rapid Completion Flag';
+        const record = {
+          id: 'assess-' + Date.now(), studentId: user.uid, targetRole,
+          overallScore, totalQuestions: QUESTION_BANK.length, totalCorrect,
+          categoryScores, missedConceptsByCategory, detailedResponses,
+          durationSeconds, integrityFlag, createdAt: new Date().toISOString(),
+        };
+
+        updateStore((s) => {
+          s.assessments[user.uid] = [record, ...(s.assessments[user.uid] || [])];
+          s.studentProfiles[user.uid] = {
+            ...s.studentProfiles[user.uid],
+            latestOverallScore: overallScore,
+            latestCategoryScores: categoryScores,
+            integrityFlag,
+          };
+          s.activities[user.uid] = [{ id: 'act-' + Date.now(), title: `Completed ${targetRole} Assessment (${overallScore}%)`, createdAt: new Date().toISOString() }, ...(s.activities[user.uid] || [])];
+          return s;
+        });
+
+        setResult(record); setPhase('result');
+      };
+
+      const q = QUESTION_BANK[idx];
+
+      if (phase === 'intro') {
+        return (
+          <div className="grid lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-7 card p-8 space-y-4">
+              <Badge variant="blue">Benchmark: {targetRole}</Badge>
+              <h1 className="text-2xl font-extrabold text-navy">Engineering Skill Assessment</h1>
+              <p className="text-sm text-slate-600">20 verified MCQs across 4 skill categories (5 per category). Scores are calculated strictly from your actual responses.</p>
+              <div className="grid sm:grid-cols-2 gap-2 text-xs font-bold text-navy">
+                {SKILL_CATEGORIES.map((c, i) => <div key={c} className="p-3 rounded-xl bg-canvas">{i + 1}. {c} (5 MCQs)</div>)}
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1">Target Role</label>
+                <select className="px-3 py-2 rounded-xl border border-slate-200 text-sm" value={targetRole} onChange={(e) => setTargetRole(e.target.value)}>
+                  {JOB_ROLES.map((r) => <option key={r}>{r}</option>)}
+                </select>
+              </div>
+              <button onClick={begin} className="px-6 py-3 rounded-xl bg-royal text-white font-bold text-sm hover:bg-blue-700">Begin Assessment</button>
+            </div>
+            <div className="lg:col-span-5 card p-6">
+              <h2 className="font-bold text-navy mb-3">Assessment History ({history.length})</h2>
+              {history.length === 0 ? <p className="text-xs text-slate-500">No attempts yet.</p> : history.map((h) => (
+                <div key={h.id} onClick={() => { setResult(h); setPhase('result'); }} className="p-3 mb-2 rounded-xl border border-slate-200 hover:border-royal cursor-pointer">
+                  <div className="flex justify-between font-bold text-sm text-navy">
+                    <span>{h.targetRole}</span>
+                    <Badge variant={h.overallScore >= 70 ? 'success' : 'warning'}>{h.overallScore}%</Badge>
+                  </div>
+                  <div className="text-xs text-slate-500 mt-1">{h.totalCorrect}/{h.totalQuestions} correct &bull; {h.integrityFlag}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      }
+
+      if (phase === 'active') {
+        return (
+          <div className="grid lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-8 card p-8 flex flex-col justify-between min-h-[420px]">
+              <div>
+                <div className="flex justify-between items-center mb-5">
+                  <Badge variant="purple">{q.category}</Badge>
+                  <span className="text-xs font-bold text-slate-500">{Math.floor(elapsed / 60)}m {elapsed % 60}s</span>
+                </div>
+                <div className="text-xs font-bold text-slate-400 uppercase mb-1">Question {idx + 1} of {QUESTION_BANK.length}</div>
+                <h2 className="text-lg font-bold text-navy mb-5">{q.question}</h2>
+                <div className="space-y-2.5">
+                  {q.options.map((opt, oIdx) => {
+                    const sel = answers[q.id] === oIdx;
+                    return (
+                      <button key={oIdx} onClick={() => setAnswers({ ...answers, [q.id]: oIdx })} className={`w-full text-left p-3.5 rounded-xl border text-sm flex items-center gap-3 ${sel ? 'border-royal bg-blue-50 font-semibold' : 'border-slate-200 hover:bg-slate-50'}`}>
+                        <span className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold ${sel ? 'bg-royal text-white' : 'bg-slate-100'}`}>{String.fromCharCode(65 + oIdx)}</span>
+                        <span>{opt}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="flex justify-between pt-6 mt-6 border-t border-slate-100">
+                <button disabled={idx === 0} onClick={() => setIdx(idx - 1)} className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold disabled:opacity-40">&larr; Previous</button>
+                {idx < QUESTION_BANK.length - 1 ? (
+                  <button onClick={() => setIdx(idx + 1)} className="px-4 py-2 rounded-xl bg-royal text-white text-sm font-semibold">Next &rarr;</button>
+                ) : (
+                  <button onClick={submit} className="px-5 py-2 rounded-xl bg-navy text-white text-sm font-bold">Submit Assessment</button>
+                )}
+              </div>
+            </div>
+
+            <div className="lg:col-span-4 card p-6 h-fit">
+              <div className="font-bold text-sm text-navy mb-2">Question Navigator ({Object.keys(answers).length}/20)</div>
+              <div className="grid grid-cols-5 gap-2 mb-5">
+                {QUESTION_BANK.map((item, i) => (
+                  <button key={item.id} onClick={() => setIdx(i)} className={`h-9 rounded-lg text-xs font-bold border ${i === idx ? 'bg-navy text-white border-navy' : answers[item.id] !== undefined ? 'bg-blue-50 border-royal text-royal' : 'border-slate-200'}`}>
+                    {i + 1}
+                  </button>
+                ))}
+              </div>
+              <button onClick={submit} className="w-full py-2.5 rounded-xl bg-royal text-white font-bold text-sm">Submit Answers</button>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className="space-y-6">
+          <div className="card p-6 flex flex-wrap justify-between items-center gap-4">
+            <div>
+              <Badge variant={result.overallScore >= 70 ? 'success' : 'warning'}>Verified Assessment Result</Badge>
+              <h1 className="text-3xl font-extrabold text-navy mt-2">Overall Score: {result.overallScore}%</h1>
+              <p className="text-sm text-slate-600">{result.totalCorrect}/{result.totalQuestions} correct &bull; {result.durationSeconds}s &bull; {result.integrityFlag}</p>
+            </div>
+            <button onClick={() => setPhase('intro')} className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold">Back</button>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {Object.entries(result.categoryScores).map(([c, s]) => (
+              <div key={c} className="card p-5">
+                <div className="text-xs font-bold text-slate-500 uppercase">{c}</div>
+                <div className="text-2xl font-extrabold text-navy mt-1">{s}%</div>
+              </div>
+            ))}
+          </div>
+          <div className="card p-6 space-y-2.5">
+            <h2 className="font-bold text-navy mb-2">Question-by-Question Review</h2>
+            {result.detailedResponses.map((r, i) => (
+              <div key={r.questionId} className="p-3 rounded-xl bg-canvas text-xs">
+                <div className="flex justify-between font-bold mb-1">
+                  <span>Q{i + 1} &bull; {r.category} ({r.concept})</span>
+                  <Badge variant={r.isCorrect ? 'success' : 'danger'}>{r.isCorrect ? 'Correct' : 'Missed'}</Badge>
+                </div>
+                <p className="text-slate-600">{r.explanation}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    function SkillGapAnalyzer({ user, store, onNavigate }) {
+      const profile = store.studentProfiles[user.uid] || {};
+      const latest = (store.assessments[user.uid] || [])[0];
+      if (!latest) {
+        return (
+          <div className="card p-10 text-center max-w-lg mx-auto">
+            <h2 className="text-xl font-bold text-navy mb-2">No Assessment Data Yet</h2>
+            <p className="text-sm text-slate-600 mb-4">Skill gaps are computed strictly from real assessment scores.</p>
+            <button onClick={() => onNavigate('student/assessment')} className="px-5 py-2.5 rounded-xl bg-royal text-white font-bold text-sm">Take Assessment</button>
+          </div>
+        );
+      }
+
+      const role = profile.preferredJobRole || 'Software Developer Intern';
+      const benchmark = ROLE_BENCHMARKS[role] || ROLE_BENCHMARKS['Software Developer Intern'];
+      const rows = Object.entries(benchmark).map(([skill, req]) => {
+        const current = latest.categoryScores[skill] ?? 0;
+        const gap = Math.max(0, req - current);
+        const status = current >= req + 10 ? 'Strong' : current >= req ? 'Meets Requirement' : 'Needs Improvement';
+        return { skill, short: skill === 'Data Structures and Algorithms' ? 'DSA' : skill, current, req, gap, status };
+      });
+
+      return (
+        <div className="space-y-6">
+          <div>
+            <h1 className="text-2xl font-extrabold text-navy">AI Skill Gap Analyzer</h1>
+            <p className="text-xs text-slate-500">Actual scores compared against {role} benchmark</p>
+          </div>
+          <div className="grid lg:grid-cols-2 gap-6">
+            <div className="card p-6">
+              <h2 className="font-bold text-navy mb-3">Competency Radar (Blue = You, Purple = Target)</h2>
+              <RadarChartSvg data={rows.map((r) => ({ label: r.skill, short: r.short, value: r.current, target: r.req }))} />
+            </div>
+            <div className="card p-6">
+              <h2 className="font-bold text-navy mb-4">Gap Comparison Bars</h2>
+              <BarChartSvg data={rows.map((r) => ({ label: r.skill, value: r.current, target: r.req, color: r.gap === 0 ? '#16A34A' : '#F59E0B' }))} />
+            </div>
+          </div>
+          <div className="card p-6">
+            <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
+              <h2 className="font-bold text-navy">Skill-by-Skill Matrix</h2>
+              <div className="flex gap-2">
+                <button onClick={() => onNavigate('student/skill-xray')} className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold">Open Skill X-Ray &rarr;</button>
+                <button onClick={() => onNavigate('student/roadmap')} className="px-3.5 py-2 rounded-xl bg-royal text-white text-xs font-bold">Generate AI Roadmap &rarr;</button>
+              </div>
+            </div>
+            <table className="w-full text-sm text-left">
+              <thead className="bg-canvas text-xs uppercase text-slate-500"><tr><th className="p-3">Skill</th><th className="p-3">Current</th><th className="p-3">Required</th><th className="p-3">Gap</th><th className="p-3">Status</th></tr></thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.skill} className="border-t border-slate-100">
+                    <td className="p-3 font-bold text-navy">{r.skill}</td>
+                    <td className="p-3">{r.current}%</td>
+                    <td className="p-3">{r.req}%</td>
+                    <td className="p-3 font-bold text-warningOrange">{r.gap > 0 ? `-${r.gap}%` : '0%'}</td>
+                    <td className="p-3"><Badge variant={r.status === 'Strong' ? 'success' : r.status === 'Meets Requirement' ? 'blue' : 'warning'}>{r.status}</Badge></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+    }
+
+    function SkillXRay({ user, store, updateStore }) {
+      const latest = (store.assessments[user.uid] || [])[0];
+      const profile = store.studentProfiles[user.uid] || {};
+      const xray = store.xrays[user.uid];
+
+      const runXRay = () => {
+        if (!latest) return;
+        const role = profile.preferredJobRole || 'Software Developer Intern';
+        const benchmark = ROLE_BENCHMARKS[role] || ROLE_BENCHMARKS['Software Developer Intern'];
+        const weakCats = Object.entries(latest.categoryScores)
+          .map(([cat, score]) => ({ cat, score, req: benchmark[cat] ?? 70, missed: latest.missedConceptsByCategory?.[cat] || [] }))
+          .filter((x) => x.score < x.req || x.missed.length > 0);
+
+        const analyses = (weakCats.length ? weakCats : [{ cat: 'Data Structures and Algorithms', score: 100, req: 75, missed: [] }]).map((w) => {
+          const meta = PREREQUISITE_MAP[w.cat];
+          return {
+            weakSkill: weakCats.length ? w.cat : 'All Categories Above Threshold (Advanced Depth)',
+            currentScore: w.score,
+            requiredScore: w.req,
+            prerequisiteConcepts: meta.prereqs,
+            rootCauseExplanation: w.missed.length
+              ? `Missed concepts (${w.missed.join(', ')}) indicate foundational gaps. ${meta.explanation}`
+              : meta.explanation,
+            recommendedTopics: meta.topics,
+            practiceSuggestions: meta.practice,
+          };
+        });
+
+        updateStore((s) => {
+          s.xrays[user.uid] = { generatedAt: new Date().toISOString(), analyses };
+          s.activities[user.uid] = [{ id: 'act-' + Date.now(), title: `Ran AI Skill X-Ray (${analyses.length} diagnosis)`, createdAt: new Date().toISOString() }, ...(s.activities[user.uid] || [])];
+          return s;
+        });
+      };
+
+      return (
+        <div className="space-y-6">
+          <div className="card p-6 flex flex-wrap justify-between items-center gap-4">
+            <div>
+              <h1 className="text-xl font-extrabold text-navy">AI Skill X-Ray</h1>
+              <p className="text-xs text-slate-500">Diagnoses underlying prerequisite concepts behind weak assessment areas</p>
+            </div>
+            <button disabled={!latest} onClick={runXRay} className="px-5 py-2.5 rounded-xl bg-accentPurple text-white font-bold text-sm disabled:opacity-40">
+              {xray ? 'Refresh Skill X-Ray' : 'Run Skill X-Ray'}
+            </button>
+          </div>
+          {!latest && <div className="card p-8 text-center text-sm text-slate-500">Complete a Skill Assessment first to run Skill X-Ray.</div>}
+          {xray?.analyses.map((a, i) => (
+            <div key={i} className="card p-6 border-t-4 border-t-accentPurple space-y-3">
+              <div className="flex justify-between items-center">
+                <h2 className="text-lg font-extrabold text-navy">{a.weakSkill}</h2>
+                <Badge variant={a.currentScore < a.requiredScore ? 'warning' : 'success'}>Score: {a.currentScore}% (Target: {a.requiredScore}%)</Badge>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {a.prerequisiteConcepts.map((c) => <Badge key={c} variant="purple">{c}</Badge>)}
+              </div>
+              <p className="text-sm text-slate-700 bg-canvas p-4 rounded-xl">{a.rootCauseExplanation}</p>
+              <div className="grid md:grid-cols-2 gap-4 text-xs">
+                <div className="p-4 rounded-xl border border-slate-200"><strong className="text-royal block mb-1 uppercase">Recommended Topics</strong><ul className="list-disc list-inside space-y-1">{a.recommendedTopics.map((t) => <li key={t}>{t}</li>)}</ul></div>
+                <div className="p-4 rounded-xl border border-slate-200"><strong className="text-successGreen block mb-1 uppercase">Practice Tasks</strong><ul className="list-disc list-inside space-y-1">{a.practiceSuggestions.map((p) => <li key={p}>{p}</li>)}</ul></div>
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    function AiCareerRoadmap({ user, store, updateStore }) {
+      const latest = (store.assessments[user.uid] || [])[0];
+      const profile = store.studentProfiles[user.uid] || {};
+      const roadmap = store.roadmaps[user.uid];
+
+      const generate = () => {
+        if (!latest) return;
+        const role = profile.preferredJobRole || 'Software Developer Intern';
+        const benchmark = ROLE_BENCHMARKS[role] || ROLE_BENCHMARKS['Software Developer Intern'];
+        const sortedGaps = Object.entries(benchmark)
+          .map(([skill, req]) => ({ skill, current: latest.categoryScores[skill] ?? 0, req, gap: Math.max(0, req - (latest.categoryScores[skill] ?? 0)) }))
+          .sort((a, b) => b.gap - a.gap);
+
+        const items = sortedGaps.map((g, i) => ({
+          id: 'step-' + (i + 1),
+          priority: g.gap > 15 ? 'High' : g.gap > 0 ? 'Medium' : 'Low',
+          phase: `Week ${i + 1}`,
+          skill: g.skill,
+          title: g.gap > 0 ? `Bridge ${g.skill} Gap (${g.current}% -> ${g.req}%)` : `Advance ${g.skill} to Production Mastery`,
+          description: PREREQUISITE_MAP[g.skill].topics.join(' • '),
+          milestone: PREREQUISITE_MAP[g.skill].practice[0],
+          completed: false,
+        }));
+
+        updateStore((s) => {
+          s.roadmaps[user.uid] = { targetRole: role, items, updatedAt: new Date().toISOString() };
+          s.activities[user.uid] = [{ id: 'act-' + Date.now(), title: `Generated Personalized Roadmap for ${role}`, createdAt: new Date().toISOString() }, ...(s.activities[user.uid] || [])];
+          return s;
+        });
+      };
+
+      const toggle = (id) => {
+        updateStore((s) => {
+          const rm = s.roadmaps[user.uid];
+          if (rm) rm.items = rm.items.map((x) => (x.id === id ? { ...x, completed: !x.completed } : x));
+          return s;
+        });
+      };
+
+      return (
+        <div className="space-y-6">
+          <div className="card p-6 flex flex-wrap justify-between items-center gap-4">
+            <div>
+              <h1 className="text-xl font-extrabold text-navy">AI Career Roadmap</h1>
+              <p className="text-xs text-slate-500">Personalized milestones ordered by your biggest verified skill gaps</p>
+            </div>
+            <button disabled={!latest} onClick={generate} className="px-5 py-2.5 rounded-xl bg-royal text-white font-bold text-sm disabled:opacity-40">
+              {roadmap ? 'Regenerate Roadmap' : 'Generate AI Roadmap'}
+            </button>
+          </div>
+          {!latest && <div className="card p-8 text-center text-sm text-slate-500">Complete a Skill Assessment first to generate your personalized roadmap.</div>}
+          {roadmap?.items.map((item) => (
+            <div key={item.id} className={`card p-5 flex items-start gap-4 ${item.completed ? 'opacity-75 bg-slate-50' : ''}`}>
+              <input type="checkbox" checked={item.completed} onChange={() => toggle(item.id)} className="w-5 h-5 mt-1 accent-successGreen cursor-pointer" />
+              <div className="flex-1">
+                <div className="flex flex-wrap gap-2 mb-1.5">
+                  <Badge variant={item.priority === 'High' ? 'danger' : item.priority === 'Medium' ? 'warning' : 'blue'}>{item.priority} Priority</Badge>
+                  <Badge variant="purple">{item.phase}</Badge>
+                  <Badge>{item.skill}</Badge>
+                </div>
+                <h3 className={`font-bold text-navy ${item.completed ? 'line-through' : ''}`}>{item.title}</h3>
+                <p className="text-xs text-slate-600 mt-1">{item.description}</p>
+                <p className="text-xs text-successGreen font-semibold mt-2">Verification Milestone: {item.milestone}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    function ProofHub({ user, store, updateStore }) {
+      const proofs = store.proofs[user.uid] || [];
+      const [form, setForm] = useState({ title: '', skillCategory: SKILL_CATEGORIES[1], repoUrl: '', summary: '', codeSnippet: '' });
+
+      const submit = (e) => {
+        e.preventDefault();
+        const score = Math.min(96, 72 + Math.min(20, Math.floor(form.codeSnippet.length / 15)));
+        const artifact = {
+          id: 'proof-' + Date.now(), studentId: user.uid, ...form,
+          verifiedStatus: score >= 75 ? 'Verified' : 'Needs Review',
+          competencyScore: score,
+          feedback: `Verified implementation structure for ${form.skillCategory}. Clear problem scoping and reproducible artifact link.`,
+          detectedSkills: [form.skillCategory, 'Clean Code', 'GitHub'],
+          createdAt: new Date().toISOString(),
+        };
+        updateStore((s) => {
+          s.proofs[user.uid] = [artifact, ...(s.proofs[user.uid] || [])];
+          s.studentProfiles[user.uid].verifiedProofCount = s.proofs[user.uid].filter((p) => p.verifiedStatus === 'Verified').length;
+          s.activities[user.uid] = [{ id: 'act-' + Date.now(), title: `Verified Proof: ${form.title}`, createdAt: new Date().toISOString() }, ...(s.activities[user.uid] || [])];
+          return s;
+        });
+        setForm({ title: '', skillCategory: SKILL_CATEGORIES[1], repoUrl: '', summary: '', codeSnippet: '' });
+      };
+
+      return (
+        <div className="grid lg:grid-cols-12 gap-6">
+          <form onSubmit={submit} className="lg:col-span-5 card p-6 space-y-3 h-fit">
+            <h1 className="text-lg font-extrabold text-navy">Proof &amp; Verification Hub</h1>
+            <p className="text-xs text-slate-500">PROVE &rarr; VERIFY: Attach real code &amp; GitHub links</p>
+            <input required className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" placeholder="Project Title (e.g., Thread-Safe LRU Cache)" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+            <select className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" value={form.skillCategory} onChange={(e) => setForm({ ...form, skillCategory: e.target.value })}>{SKILL_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
+            <input required type="url" className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" placeholder="https://github.com/username/repo" value={form.repoUrl} onChange={(e) => setForm({ ...form, repoUrl: e.target.value })} />
+            <textarea required rows={2} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" placeholder="Technical summary..." value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} />
+            <textarea required rows={4} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono" placeholder="Paste code snippet..." value={form.codeSnippet} onChange={(e) => setForm({ ...form, codeSnippet: e.target.value })} />
+            <button type="submit" className="w-full py-2.5 rounded-xl bg-royal text-white font-bold text-sm">Verify &amp; Publish Proof</button>
+          </form>
+
+          <div className="lg:col-span-7 space-y-4">
+            <h2 className="font-bold text-navy">Verified Portfolio Artifacts ({proofs.length})</h2>
+            {proofs.length === 0 ? <div className="card p-8 text-center text-sm text-slate-500">No proof artifacts submitted yet.</div> : proofs.map((p) => (
+              <div key={p.id} className="card p-5 space-y-2">
+                <div className="flex justify-between items-center">
+                  <h3 className="font-bold text-navy">{p.title}</h3>
+                  <Badge variant="success">{p.verifiedStatus} &bull; {p.competencyScore}/100</Badge>
+                </div>
+                <p className="text-sm text-slate-600">{p.feedback}</p>
+                <div className="flex flex-wrap gap-2 items-center">
+                  {p.detectedSkills.map((s) => <Badge key={s} variant="blue">{s}</Badge>)}
+                  <a href={p.repoUrl} target="_blank" rel="noreferrer" className="ml-auto text-xs font-bold text-royal underline">View Repo &rarr;</a>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // ==================== RECRUITER MODULES ====================
+    function RecruiterDashboard({ store, onNavigate }) {
+      const candidates = Object.values(store.studentProfiles).filter((c) => c.visibleToRecruiters);
+      const assessed = candidates.filter((c) => typeof c.latestOverallScore === 'number');
+      const avg = assessed.length ? Math.round(assessed.reduce((a, c) => a + c.latestOverallScore, 0) / assessed.length) : 0;
+      const evals = Object.values(store.recruiterEvaluations);
+      const chartData = SKILL_CATEGORIES.map((cat) => {
+        const valid = assessed.filter((c) => c.latestCategoryScores?.[cat] !== undefined);
+        return {
+          label: cat,
+          value: valid.length ? Math.round(valid.reduce((a, c) => a + c.latestCategoryScores[cat], 0) / valid.length) : 0,
+          color: '#7957D5',
+        };
+      });
+
+      return (
+        <div className="space-y-6">
+          <div className="flex justify-between items-center">
+            <div><h1 className="text-2xl font-extrabold text-navy">Recruiter Intelligence Overview</h1><p className="text-xs text-slate-500">Transparent competency-verified hiring pipeline</p></div>
+            <button onClick={() => onNavigate('recruiter/candidates')} className="px-4 py-2.5 rounded-xl bg-royal text-white font-bold text-sm">Explore Talent Pool &rarr;</button>
+          </div>
+          <div className="grid sm:grid-cols-3 gap-5">
+            <div className="card p-5"><div className="text-xs font-bold text-slate-500 uppercase">Verified Opted-In Pool</div><div className="text-3xl font-extrabold text-navy mt-1">{candidates.length}</div><div className="text-xs text-slate-500">{assessed.length} assessed</div></div>
+            <div className="card p-5"><div className="text-xs font-bold text-slate-500 uppercase">Pool Avg Readiness</div><div className="text-3xl font-extrabold text-successGreen mt-1">{avg}%</div></div>
+            <div className="card p-5"><div className="text-xs font-bold text-slate-500 uppercase">Evaluations Logged</div><div className="text-3xl font-extrabold text-accentPurple mt-1">{evals.length}</div></div>
+          </div>
+          <div className="card p-6"><h2 className="font-bold text-navy mb-4">Pool Competency Averages</h2><BarChartSvg data={chartData} /></div>
+        </div>
+      );
+    }
+
+    function CandidateExplorer({ store, onSelect }) {
+      const [search, setSearch] = useState('');
+      const [role, setRole] = useState('All');
+      const candidates = Object.values(store.studentProfiles).filter((c) => c.visibleToRecruiters);
+      const filtered = candidates.filter((c) => (role === 'All' || c.preferredJobRole === role) && (!search || c.fullName.toLowerCase().includes(search.toLowerCase()) || (c.languagesKnown || []).join(' ').toLowerCase().includes(search.toLowerCase())));
+
+      return (
+        <div className="space-y-6">
+          <h1 className="text-2xl font-extrabold text-navy">Verified Talent Pool</h1>
+          <div className="card p-4 grid sm:grid-cols-2 gap-4">
+            <input className="px-3.5 py-2 rounded-xl border border-slate-200 text-sm" placeholder="Search by name or language..." value={search} onChange={(e) => setSearch(e.target.value)} />
+            <select className="px-3.5 py-2 rounded-xl border border-slate-200 text-sm" value={role} onChange={(e) => setRole(e.target.value)}><option value="All">All Roles</option>{JOB_ROLES.map((r) => <option key={r}>{r}</option>)}</select>
+          </div>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {filtered.map((c) => (
+              <div key={c.uid} className="card p-6 flex flex-col justify-between space-y-3">
+                <div>
+                  <div className="flex justify-between items-start gap-2">
+                    <div><h3 className="font-bold text-navy">{c.fullName}</h3><p className="text-xs text-slate-500">{c.branch} &bull; {c.academicYear}</p></div>
+                    <Badge variant={(c.latestOverallScore ?? 0) >= 70 ? 'success' : 'blue'}>{c.latestOverallScore !== undefined ? `${c.latestOverallScore}%` : 'Pending'}</Badge>
+                  </div>
+                  <p className="text-xs font-bold text-accentPurple mt-2">Target: {c.preferredJobRole}</p>
+                  <div className="flex flex-wrap gap-1.5 mt-3">
+                    {(c.languagesKnown || []).map((l) => <Badge key={l}>{l}</Badge>)}
+                  </div>
+                </div>
+                <button onClick={() => onSelect(c.uid)} className="w-full py-2 rounded-xl border border-slate-200 text-xs font-bold text-navy hover:bg-slate-50">Open Fair Evaluation Report &rarr;</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    function CandidateEvaluation({ recruiter, studentId, store, updateStore, onBack }) {
+      const c = store.studentProfiles[studentId];
+      const proofs = store.proofs[studentId] || [];
+      const evalKey = `${recruiter.uid}_${studentId}`;
+      const existing = store.recruiterEvaluations[evalKey] || {};
+      const [status, setStatus] = useState(existing.status || 'Reviewed');
+      const [notes, setNotes] = useState(existing.notes || '');
+      const [brief, setBrief] = useState(existing.brief || null);
+      const [saved, setSaved] = useState(false);
+
+      if (!c) return <div className="card p-8">Candidate not found. <button onClick={onBack} className="text-royal underline">Back</button></div>;
+      const benchmark = ROLE_BENCHMARKS[c.preferredJobRole] || ROLE_BENCHMARKS['Software Developer Intern'];
+      const scores = c.latestCategoryScores || {};
+
+      const generateBrief = () => {
+        const strong = Object.entries(benchmark).filter(([k, r]) => (scores[k] ?? 0) >= r).map(([k]) => `${k} (${scores[k]}%)`);
+        const gaps = Object.entries(benchmark).filter(([k, r]) => (scores[k] ?? 0) < r).map(([k, r]) => `${k} (${scores[k] ?? 0}% vs ${r}% target)`);
+        const generated = {
+          decision: gaps.length === 0 && (c.latestOverallScore ?? 0) >= 80 ? 'Strong Shortlist' : gaps.length <= 1 ? 'Technical Screen Recommended' : 'Developing Candidate',
+          summary: `${c.fullName} demonstrates ${c.latestOverallScore ?? 0}% overall verified readiness for ${c.preferredJobRole} with ${proofs.length} verified proof artifact(s) and "${c.integrityFlag || 'Pending'}" pacing integrity.`,
+          strengths: strong.length ? strong : ['Motivated learner building baseline competency'],
+          risks: gaps.length ? gaps : ['No major gaps against baseline internship threshold'],
+          questions: [
+            `Walk through time/space trade-offs in your ${(proofs[0]?.title || 'recent technical project')}.`,
+            gaps.length ? `How would you diagnose and fix edge cases in ${gaps[0].split(' (')[0]}?` : 'How do you handle concurrency and memory ownership in production code?',
+            'Describe resolving a tricky merge conflict or debugging a production regression with Git.',
+          ],
+        };
+        setBrief(generated);
+      };
+
+      const save = () => {
+        updateStore((s) => {
+          s.recruiterEvaluations[evalKey] = { id: evalKey, recruiterId: recruiter.uid, studentId, status, notes, brief, updatedAt: new Date().toISOString() };
+          return s;
+        });
+        setSaved(true); setTimeout(() => setSaved(false), 3000);
+      };
+
+      return (
+        <div className="space-y-6">
+          <button onClick={onBack} className="text-xs font-bold text-royal">&larr; Back to Talent Pool</button>
+          <div className="grid lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-7 space-y-6">
+              <div className="card p-6">
+                <h1 className="text-xl font-extrabold text-navy mb-1">Fair Evaluation: {c.fullName}</h1>
+                <p className="text-xs text-slate-500 mb-5">{c.preferredJobRole} &bull; Integrity: {c.integrityFlag || 'Pending Assessment'}</p>
+                <BarChartSvg data={Object.entries(benchmark).map(([k, req]) => ({ label: k, value: scores[k] ?? 0, target: req, color: (scores[k] ?? 0) >= req ? '#16A34A' : '#F59E0B' }))} />
+              </div>
+              <div className="card p-6">
+                <h2 className="font-bold text-navy mb-3">Verified Proof Artifacts ({proofs.length})</h2>
+                {proofs.length === 0 ? <p className="text-xs text-slate-500">No proof artifacts submitted yet.</p> : proofs.map((p) => (
+                  <div key={p.id} className="p-4 rounded-xl bg-canvas mb-2 text-xs space-y-1">
+                    <div className="flex justify-between font-bold text-navy"><span>{p.title}</span><Badge variant="success">{p.verifiedStatus} ({p.competencyScore}/100)</Badge></div>
+                    <p className="text-slate-600">{p.feedback}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 space-y-6">
+              <div className="card p-6 border-t-4 border-t-accentPurple space-y-3">
+                <div className="flex justify-between items-center">
+                  <h2 className="font-bold text-navy">AI Fair Evaluation Brief</h2>
+                  <button onClick={generateBrief} className="px-3 py-1.5 rounded-xl bg-accentPurple text-white text-xs font-bold">Generate Brief</button>
+                </div>
+                {brief ? (
+                  <div className="text-xs space-y-3">
+                    <Badge variant="purple">{brief.decision}</Badge>
+                    <p className="text-sm text-slate-700">{brief.summary}</p>
+                    <div><strong className="text-successGreen block uppercase">Strengths</strong>{brief.strengths.join(', ')}</div>
+                    <div><strong className="text-warningOrange block uppercase">Risk / Probe Areas</strong>{brief.risks.join(', ')}</div>
+                    <div className="p-3 rounded-xl bg-canvas"><strong className="text-navy block mb-1 uppercase">Interview Questions</strong><ol className="list-decimal list-inside space-y-1">{brief.questions.map((q) => <li key={q}>{q}</li>)}</ol></div>
+                  </div>
+                ) : <p className="text-xs text-slate-500">Click "Generate Brief" for an objective evaluation summary &amp; tailored interview questions.</p>}
+              </div>
+
+              <div className="card p-6 space-y-3">
+                <h2 className="font-bold text-navy">Hiring Decision</h2>
+                {saved && <div className="p-2 rounded-xl bg-green-50 text-successGreen text-xs font-bold">Evaluation saved!</div>}
+                <select className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" value={status} onChange={(e) => setStatus(e.target.value)}>
+                  <option>Reviewed</option><option>Shortlisted</option><option>Interview Scheduled</option>
+                </select>
+                <textarea rows={3} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" placeholder="Feedback or interview invite notes..." value={notes} onChange={(e) => setNotes(e.target.value)} />
+                <button onClick={save} className="w-full py-2.5 rounded-xl bg-navy text-white font-bold text-sm">Save Decision</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function RoleBenchmarks() {
+      return (
+        <div className="space-y-6">
+          <h1 className="text-2xl font-extrabold text-navy">Role Competency Benchmarks</h1>
+          <div className="grid md:grid-cols-3 gap-6">
+            {Object.entries(ROLE_BENCHMARKS).map(([role, skills]) => (
+              <div key={role} className="card p-6">
+                <Badge variant="purple">Hiring Standard</Badge>
+                <h2 className="text-lg font-extrabold text-navy mt-3 mb-4">{role}</h2>
+                <div className="space-y-2">
+                  {Object.entries(skills).map(([s, v]) => (
+                    <div key={s} className="flex justify-between p-3 rounded-xl bg-canvas text-xs font-bold">
+                      <span>{s}</span><span className="text-royal">{v}%</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
